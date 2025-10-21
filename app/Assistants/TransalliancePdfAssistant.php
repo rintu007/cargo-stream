@@ -95,13 +95,32 @@ class TransalliancePdfAssistant extends PdfClient
     }
 
     protected function extractTransallianceInfo(array $cleanLines) {
+        Log:info(json_encode($cleanLines));
         $transallianceLine = array_find_key($cleanLines, fn($l) => Str::contains($l, 'TRANSALLIANCE TS LTD'));
         
         $vatLine = array_find_key($cleanLines, fn($l) => Str::contains($l, 'VAT NUM:'));
         $vat_code = $vatLine && isset($cleanLines[$vatLine]) ? trim(str_replace('VAT NUM:', '', $cleanLines[$vatLine])) : '';
         
-        $contactLine = array_find_key($cleanLines, fn($l) => Str::contains($l, 'Contact:') && !Str::contains($l, 'Tel :'));
-        $contact_person = $contactLine && isset($cleanLines[$contactLine]) ? trim(str_replace('Contact:', '', $cleanLines[$contactLine])) : '';
+        $contactKeys = [];
+        $contact_person = "";
+
+        foreach ($cleanLines as $key => $line) {
+            if (Str::contains($line, 'Contact:')) {
+                $contactKeys[] = $key;
+            }
+        }
+
+        $secondContact = null;
+
+        if (isset($contactKeys[1])) {
+            $contactLine = $cleanLines[$contactKeys[1]];
+            $secondContact = trim(str_replace('Contact:', '', $contactLine));
+            $contact_person = $secondContact;
+
+        }
+
+
+
 
         // Extract address lines
         $addressLines = [];
